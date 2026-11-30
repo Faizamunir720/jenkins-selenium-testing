@@ -1,6 +1,9 @@
-
 pipeline {
     agent any
+
+    environment {
+        QA_EMAIL = 'faizamunir501@gmail.com'
+    }
 
     stages {
 
@@ -37,6 +40,26 @@ pipeline {
                 }
             }
         }
+
+        stage('Email Notification') {
+            steps {
+                emailext(
+                    to: "${env.QA_EMAIL}",
+                    subject: "Selenium Test Results: ${currentBuild.currentResult} - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                    body: """Hello QA Team,
+
+The Selenium test pipeline has completed.
+
+Build Status : ${currentBuild.currentResult}
+Project Name : ${env.JOB_NAME}
+Build Number : ${env.BUILD_NUMBER}
+Build URL    : ${env.BUILD_URL}
+
+Regards,
+Jenkins CI/CD Pipeline"""
+                )
+            }
+        }
     }
 
     post {
@@ -45,6 +68,26 @@ pipeline {
                 junit allowEmptyResults: true,
                       testResults: 'reports/results.xml'
             }
+        }
+        failure {
+            emailext(
+                to: "${env.QA_EMAIL}",
+                subject: "Selenium Test Results: FAILURE - ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+                attachLog: true,
+                body: """Hello QA Team,
+
+The Selenium test pipeline has FAILED.
+
+Build Status : FAILURE
+Project Name : ${env.JOB_NAME}
+Build Number : ${env.BUILD_NUMBER}
+Build URL    : ${env.BUILD_URL}
+
+The console log is attached.
+
+Regards,
+Jenkins CI/CD Pipeline"""
+            )
         }
     }
 }
